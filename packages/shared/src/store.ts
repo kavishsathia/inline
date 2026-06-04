@@ -37,6 +37,36 @@ export function addComment(repoPath: string, branch: string, comment: Comment): 
   return store;
 }
 
+/** Find a single comment by id (exact). */
+export function getComment(repoPath: string, branch: string, id: string): Comment | undefined {
+  return readStore(repoPath, branch).comments.find((c) => c.id === id);
+}
+
+/**
+ * Mutate one comment in place and persist. The mutator receives the live
+ * object; return value is ignored. Returns the updated comment, or undefined
+ * if no comment with that id exists.
+ */
+export function updateComment(
+  repoPath: string,
+  branch: string,
+  id: string,
+  mutate: (c: Comment) => void
+): Comment | undefined {
+  const store = readStore(repoPath, branch);
+  const c = store.comments.find((x) => x.id === id);
+  if (!c) return undefined;
+  mutate(c);
+  writeStore(store);
+  return c;
+}
+
+/** Next narrative sequence number for a store (1-based, max+1). */
+export function nextSeq(repoPath: string, branch: string): number {
+  const seqs = readStore(repoPath, branch).comments.map((c) => c.seq ?? 0);
+  return (seqs.length ? Math.max(...seqs) : 0) + 1;
+}
+
 /**
  * Remove every comment matching `predicate`. Returns the removed comments and
  * rewrites the store only if something actually changed.

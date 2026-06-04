@@ -24,10 +24,20 @@
         "command": "inline.dismissThread",
         "title": "Dismiss",
         "icon": "$(check)"
+      },
+      {
+        "command": "inline.resolveDecision",
+        "title": "Resolve decision",
+        "icon": "$(arrow-right)"
       }
     ],
     "menus": {
       "comments/commentThread/title": [
+        {
+          "command": "inline.resolveDecision",
+          "group": "inline@0",
+          "when": "commentController == inline && commentThread == pendingDecision"
+        },
         {
           "command": "inline.dismissThread",
           "group": "inline@1",

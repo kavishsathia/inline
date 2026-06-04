@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { removeComments } from "@inline/shared";
+import { getComment, removeComments, updateComment } from "@inline/shared";
 import { FolderManager } from "./manager";
 import { threadRefs } from "./registry";
 
@@ -25,8 +25,50 @@ export function activate(context: vscode.ExtensionContext): void {
       if (ref) removeComments(ref.repoPath, ref.branch, (c) => c.id === ref.commentId);
       thread.dispose();
     }),
+    vscode.commands.registerCommand("inline.resolveDecision", (thread: vscode.CommentThread) =>
+      resolveDecision(thread)
+    ),
     new vscode.Disposable(() => disposeAll())
   );
+}
+
+/**
+ * Resolve a pending decision from the editor: present its options as a quick
+ * pick and write the chosen label back to the store. A CLI call blocked on this
+ * decision (via its "Open in VS Code" escape hatch) sees the write and unblocks.
+ */
+async function resolveDecision(thread: vscode.CommentThread): Promise<void> {
+  const ref = threadRefs.get(thread);
+  if (!ref) return;
+
+  const comment = getComment(ref.repoPath, ref.branch, ref.commentId);
+  const decision = comment?.decision;
+  if (!decision || decision.status !== "pending") {
+    void vscode.window.showInformationMessage("inline: this decision is no longer pending.");
+    return;
+  }
+
+  const items: vscode.QuickPickItem[] = decision.options.map((o) => ({
+    label: o.label,
+    description: o.recommended ? "recommended" : undefined,
+    detail: (o.considerations ?? []).join("  ·  ") || undefined,
+  }));
+
+  const picked = await vscode.window.showQuickPick(items, {
+    title: comment!.body,
+    placeHolder: "Choose — the waiting agent gets this answer",
+    matchOnDetail: true,
+  });
+  if (!picked) return;
+
+  updateComment(ref.repoPath, ref.branch, ref.commentId, (c) => {
+    if (c.decision) {
+      c.decision.status = "resolved";
+      c.decision.choice = picked.label;
+      c.decision.resolvedAt = new Date().toISOString();
+      c.decision.resolvedBy = "vscode";
+    }
+  });
 }
 
 /** Create a FolderManager per workspace folder; drop ones that went away. */
