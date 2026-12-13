@@ -7,6 +7,9 @@ CLI.
 - Comments load automatically for the current workspace folder + git branch.
 - Switching branches swaps the active comment set (watches `.git/HEAD`).
 - New comments appear live (watches the store file).
-- Command: **inline: Refresh comments**.
+- The **inline** sidebar lists every comment in narrative order across files;
+  click one to jump to its line.
+- Commands: **inline: Next comment**, **inline: Previous comment** and
+  **inline: Refresh comments**.
 
 See the [project README](https://github.com/kavishsathia/inline) for the CLI.

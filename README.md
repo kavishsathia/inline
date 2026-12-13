@@ -93,6 +93,11 @@ Each comment also gets a `--seq` number (auto-incremented when omitted), so
 `inline list` and the editor present the run in narrative order — a story, not
 scattered dots.
 
+To read the run in order, open the **inline** sidebar from the VS Code activity
+bar. It lists every comment by `--seq` across files; click one to jump to its
+line, or step through with **inline: Next comment** and **inline: Previous
+comment** (also the arrows at the top of the sidebar).
+
 ### Decisions block until you choose
 
 When an agent hits a fork it shouldn't guess on, it asks:

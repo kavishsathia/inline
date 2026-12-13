@@ -2,7 +2,7 @@
   "name": "inline-vscode",
   "displayName": "inline",
   "description": "Render agent commentary as inline comments anchored to the lines it's about.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "inline",
   "repository": {
     "type": "git",
@@ -18,7 +18,8 @@
     "commands": [
       {
         "command": "inline.refresh",
-        "title": "inline: Refresh comments"
+        "title": "inline: Refresh comments",
+        "icon": "$(refresh)"
       },
       {
         "command": "inline.dismissThread",
@@ -29,6 +30,20 @@
         "command": "inline.resolveDecision",
         "title": "Resolve decision",
         "icon": "$(arrow-right)"
+      },
+      {
+        "command": "inline.next",
+        "title": "inline: Next comment",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "inline.previous",
+        "title": "inline: Previous comment",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "inline.openComment",
+        "title": "inline: Open comment"
       }
     ],
     "menus": {
@@ -43,13 +58,60 @@
           "group": "inline@1",
           "when": "commentController == inline"
         }
+      ],
+      "view/title": [
+        {
+          "command": "inline.previous",
+          "group": "navigation@1",
+          "when": "view == inline.sequence"
+        },
+        {
+          "command": "inline.next",
+          "group": "navigation@2",
+          "when": "view == inline.sequence"
+        },
+        {
+          "command": "inline.refresh",
+          "group": "navigation@3",
+          "when": "view == inline.sequence"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "inline.openComment",
+          "when": "false"
+        }
       ]
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "inline",
+          "title": "inline",
+          "icon": "media/inline.svg"
+        }
+      ]
+    },
+    "views": {
+      "inline": [
+        {
+          "id": "inline.sequence",
+          "name": "Comments in order",
+          "icon": "media/inline.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "inline.sequence",
+        "contents": "No comments on this branch yet."
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
-    "test": "esbuild test/anchor.test.ts --bundle --platform=node --outfile=dist-test/anchor.test.js && node dist-test/anchor.test.js",
+    "test": "esbuild test/anchor.test.ts test/order.test.ts --bundle --platform=node --outdir=dist-test && node dist-test/anchor.test.js && node dist-test/order.test.js",
     "package": "vsce package --no-dependencies -o inline.vsix",
     "install-local": "npm run build && npm run package && code --install-extension inline.vsix --force"
   },

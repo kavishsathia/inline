@@ -2,13 +2,16 @@ import * as vscode from "vscode";
 import { getComment, removeComments, updateComment } from "@inline/shared";
 import { FolderManager } from "./manager";
 import { threadRefs } from "./registry";
+import { Entry, SequenceView } from "./sequence";
 
 let controller: vscode.CommentController | undefined;
+let sequence: SequenceView | undefined;
 const managers = new Map<string, FolderManager>();
 
 export function activate(context: vscode.ExtensionContext): void {
   controller = vscode.comments.createCommentController("inline", "inline");
-  context.subscriptions.push(controller);
+  sequence = new SequenceView(() => [...managers.values()].flatMap((m) => m.entries()));
+  context.subscriptions.push(controller, sequence);
 
   const sync = () => syncManagers(controller!);
   sync();
@@ -18,6 +21,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("inline.refresh", () => {
       for (const m of managers.values()) m.reload();
     }),
+    vscode.commands.registerCommand("inline.openComment", (entry: Entry) => sequence!.open(entry)),
+    vscode.commands.registerCommand("inline.next", () => sequence!.go(1)),
+    vscode.commands.registerCommand("inline.previous", () => sequence!.go(-1)),
     vscode.commands.registerCommand("inline.dismissThread", (thread: vscode.CommentThread) => {
       const ref = threadRefs.get(thread);
       // Remove from the store first; the store watcher will reconcile, but we
@@ -86,9 +92,12 @@ function syncManagers(ctrl: vscode.CommentController): void {
   for (const folder of folders) {
     const key = folder.uri.toString();
     if (!managers.has(key)) {
-      managers.set(key, new FolderManager(folder, ctrl));
+      managers.set(key, new FolderManager(folder, ctrl, () => sequence?.refresh()));
     }
   }
+
+  // Managers refresh the list as they render, but not when one is added or removed.
+  sequence?.refresh();
 }
 
 function disposeAll(): void {

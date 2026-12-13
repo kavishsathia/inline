@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { readStore, resolveRepo, storeFile, RepoContext } from "@inline/shared";
 import { renderComment } from "./render";
 import { threadRefs } from "./registry";
+import type { Entry } from "./sequence";
 
 /**
  * Owns the inline comments for a single workspace folder: resolves the
@@ -12,13 +13,15 @@ import { threadRefs } from "./registry";
 export class FolderManager {
   private repo: RepoContext;
   private threads: vscode.CommentThread[] = [];
+  private rendered: Omit<Entry, "folderIndex">[] = [];
   private storeWatcher?: vscode.FileSystemWatcher;
   private readonly headWatcher?: vscode.FileSystemWatcher;
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(
     private readonly folder: vscode.WorkspaceFolder,
-    private readonly controller: vscode.CommentController
+    private readonly controller: vscode.CommentController,
+    private readonly onDidRender: () => void
   ) {
     this.repo = resolveRepo(folder.uri.fsPath);
 
@@ -76,13 +79,21 @@ export class FolderManager {
           commentId: c.id,
         });
         this.threads.push(thread);
+        this.rendered.push({ comment: c, uri: thread.uri });
       }
     }
+    this.onDidRender();
+  }
+
+  /** The comments currently shown in the editor, in store order. */
+  entries(): Entry[] {
+    return this.rendered.map((r) => ({ ...r, folderIndex: this.folder.index }));
   }
 
   private clearThreads(): void {
     for (const t of this.threads) t.dispose();
     this.threads = [];
+    this.rendered = [];
   }
 
   dispose(): void {
